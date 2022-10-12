@@ -3,13 +3,13 @@
 namespace Icinga\Module\Director\Controllers;
 
 use gipfl\Web\Widget\Hint;
-use Icinga\Module\Director\Monitoring;
 use Icinga\Module\Director\Web\Table\ObjectsTableService;
 use ipl\Html\Html;
 use gipfl\IcingaWeb2\Link;
 use gipfl\IcingaWeb2\Url;
 use gipfl\IcingaWeb2\Widget\Tabs;
 use Exception;
+use Icinga\Module\Director\Backend;
 use Icinga\Module\Director\CustomVariable\CustomVariableDictionary;
 use Icinga\Module\Director\Db\AppliedServiceSetLoader;
 use Icinga\Module\Director\DirectorObject\Lookup\ServiceFinder;
@@ -31,7 +31,7 @@ class HostController extends ObjectController
 {
     protected function checkDirectorPermissions()
     {
-        if ($this->isServiceAction() && (new Monitoring())->authCanEditService(
+        if ($this->isServiceAction() && (new Backend())->authCanEditService(
             $this->Auth(),
             $this->getParam('name'),
             $this->getParam('service')
@@ -79,8 +79,8 @@ class HostController extends ObjectController
     protected function canModifyHostViaMonitoringPermissions($hostname)
     {
         if ($this->hasPermission('director/monitoring/hosts')) {
-            $monitoring = new Monitoring();
-            return $monitoring->authCanEditHost($this->Auth(), $hostname);
+            $backend = new Backend();
+            return $backend->authCanEditHost($this->Auth(), $hostname);
         }
 
         return false;
@@ -582,15 +582,14 @@ class HostController extends ObjectController
     {
         $host = $this->object;
         try {
-            $mon = $this->monitoring();
+            $backend = $this->backend();
             if ($host->isObject()
-                && $mon->isAvailable()
-                && $mon->hasHost($host->getObjectName())
+                && $backend->isAvailable()
+                && $backend->hasHost($host->getObjectName())
             ) {
-                $this->actions()->add(Link::create(
+                $this->actions()->add($backend->getHostLink(
                     $this->translate('Show'),
-                    'monitoring/host/show',
-                    ['host' => $host->getObjectName()],
+                    $host->getObjectName(),
                     [
                         'class'            => 'icon-globe critical',
                         'data-base-target' => '_next'

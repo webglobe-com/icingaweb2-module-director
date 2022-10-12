@@ -6,7 +6,7 @@ use Exception;
 use Icinga\Application\Config;
 use Icinga\Authentication\Auth;
 use Icinga\Module\Director\Db;
-use Icinga\Module\Director\Monitoring;
+use Icinga\Module\Director\Backend;
 use Icinga\Module\Director\Objects\IcingaHost;
 use Icinga\Module\Director\Util;
 use Icinga\Module\Monitoring\Hook\HostActionsHook;
@@ -45,8 +45,8 @@ class HostActions extends HostActionsHook
         }
         $auth = Auth::getInstance();
         if (Util::hasPermission('director/monitoring/hosts')) {
-            $monitoring = new Monitoring();
-            if ($monitoring->isAvailable() && $monitoring->authCanEditHost($auth, $hostname)) {
+            $backend = new Backend(Backend::MONITORING);
+            if ($backend->isAvailable() && $backend->authCanEditHost($auth, $hostname)) {
                 $allowEdit = IcingaHost::exists($hostname, $db);
             }
         }

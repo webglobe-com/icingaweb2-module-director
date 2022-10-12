@@ -2,12 +2,13 @@
 
 namespace Icinga\Module\Director;
 
+use gipfl\IcingaWeb2\Link;
 use Icinga\Application\Icinga;
 use Icinga\Authentication\Auth;
 use Icinga\Data\Filter\Filter;
 use Icinga\Module\Monitoring\Backend\MonitoringBackend;
 
-class Monitoring
+class MonitorBackendMonitoring implements MonitorBackend
 {
     protected $backend;
 
@@ -44,60 +45,14 @@ class Monitoring
         ];
     }
 
-    public function authCanEditHost(Auth $auth, $hostname)
+    public function getHostLink($title, $hostname, array $attributes = null)
     {
-        if ($auth->hasPermission('director/monitoring/hosts')) {
-            $restriction = null;
-            foreach ($auth->getRestrictions('director/monitoring/rw-object-filter') as $restriction) {
-                if ($this->hasHostWithExtraFilter($hostname, Filter::fromQueryString($restriction))) {
-                    return true;
-                }
-            }
-            if ($restriction === null) {
-                return $this->hasHost($hostname);
-            }
-        }
-
-        return false;
-    }
-
-    public function authCanEditService(Auth $auth, $hostname, $service)
-    {
-        if ($hostname === null || $service === null) {
-            // TODO: UUID support!
-            return false;
-        }
-        if ($auth->hasPermission('director/monitoring/services')) {
-            $restriction = null;
-            foreach ($auth->getRestrictions('director/monitoring/rw-object-filter') as $restriction) {
-                if ($this->hasServiceWithExtraFilter($hostname, $service, Filter::fromQueryString($restriction))) {
-                    return true;
-                }
-            }
-            if ($restriction === null) {
-                return $this->hasService($hostname, $service);
-            }
-        }
-
-        return false;
-    }
-
-    public function hasHostWithExtraFilter($hostname, Filter $filter)
-    {
-        return $this->backend->select()->from('hostStatus', [
-            'hostname' => 'host_name',
-            ])->where('host_name', $hostname)->applyFilter($filter)->fetchOne() === $hostname;
-    }
-
-    public function hasServiceWithExtraFilter($hostname, $service, Filter $filter)
-    {
-        return (array) $this
-            ->prepareServiceKeyColumnQuery($hostname, $service)
-            ->applyFilter($filter)
-            ->fetchRow() === [
-                'hostname' => $hostname,
-                'service'  => $service,
-            ];
+        return Link::create(
+            $title,
+            'monitoring/host/show',
+            ['host' => $hostname],
+            $attributes
+        );
     }
 
     public function getHostState($hostname)
