@@ -46,9 +46,6 @@ class Sync
     /** @var IcingaObject[] Objects to work with */
     protected $objects;
 
-    /** @var array<mixed, array<int, string>> key => [property, property]*/
-    protected $setNull = [];
-
     /** @var bool Whether we already prepared your sync */
     protected $isPrepared = false;
 
@@ -516,7 +513,7 @@ class Sync
                 }
 
                 $object = $objects[$key];
-                $this->prepareNewObject($row, $object, $key, $sourceId);
+                $this->prepareNewObject($row, $object, $sourceId);
             }
         }
 
@@ -530,7 +527,7 @@ class Sync
      * @throws \Icinga\Exception\NotFoundError
      * @throws \Icinga\Module\Director\Exception\DuplicateKeyException
      */
-    protected function prepareNewObject($row, DbObject $object, $objectKey, $sourceId)
+    protected function prepareNewObject($row, DbObject $object, $sourceId)
     {
         foreach ($this->syncProperties as $propertyKey => $p) {
             if ($p->get('source_id') !== $sourceId) {
@@ -542,6 +539,7 @@ class Sync
             }
 
             $prop = $p->get('destination_field');
+
             $val = SyncUtils::fillVariables($p->get('source_expression'), $row);
 
             if ($object instanceof IcingaObject) {
@@ -563,26 +561,15 @@ class Sync
                             $this->wantArray($val)
                         );
                     } else {
-                        if ($val === null) {
-                            $this->setNull[$objectKey][$prop] = $prop;
-                        } else {
-                            unset($this->setNull[$objectKey][$prop]);
-                            $object->vars()->$varName = $val;
-                        }
+                        $object->vars()->$varName = $val;
                     }
                 } else {
-                    if ($val === null) {
-                        $this->setNull[$objectKey][$prop] = $prop;
-                    } else {
-                        unset($this->setNull[$objectKey][$prop]);
+                    if ($val !== null) {
                         $object->set($prop, $val);
                     }
                 }
             } else {
-                if ($val === null) {
-                    $this->setNull[$objectKey][$prop] = $prop;
-                } else {
-                    unset($this->setNull[$objectKey][$prop]);
+                if ($val !== null) {
                     $object->set($prop, $val);
                 }
             }
@@ -788,12 +775,6 @@ class Sync
                 if (! $object->hasInitializedVars() || ! isset($object->vars()->$key)) {
                     $this->objects[$key]->vars()->restoreStoredVar($keyName);
                 }
-            }
-        }
-
-        if (isset($this->setNull[$key])) {
-            foreach ($this->setNull[$key] as $property) {
-                $this->objects[$key]->set($property, null);
             }
         }
     }
